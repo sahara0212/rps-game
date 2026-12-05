@@ -21,6 +21,10 @@ a.g h2{font:400 24px/1.2 "Black Han Sans";margin:0 0 4px}a.g h2 span{color:var(-
 a.g p{margin:0;color:var(--mut);font-size:15px}
 a.g.main{background:var(--red);color:#fff;box-shadow:0 6px 0 #b8301a}a.g.main p{color:#ffe2db}a.g.main h2 span{color:var(--yel)}
 .note{color:var(--mut);font-size:13px;text-align:center}
+.mine{background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 0 0 2px var(--line) inset}
+.mine h2{font:400 22px "Black Han Sans";margin:0 0 8px}
+.ms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ms div{background:var(--bg);border-radius:12px;padding:10px}.ms b{display:block;font:400 22px/1.1 "Black Han Sans";color:var(--red)}.ms span{font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -30,7 +34,13 @@ a.g.main{background:var(--red);color:#fff;box-shadow:0 6px 0 #b8301a}a.g.main p{
  <a class="g" href="stage.html"><h2>손버릇 탐정 <span>스테이지</span></h2><p>바위 할배부터 독심술 로봇까지, 5명의 버릇을 캐내라.</p></a>
  <a class="g" href="nunchi.html"><h2>눈치왕 <span>하루 한 판</span></h2><p>내 습관을 학습하는 로봇과 목숨 3개 대결.</p></a>
  <a class="g" href="bluff.html"><h2>뻥카 <span>가위바위보</span></h2><p>상대가 먼저 외친다. 진짜일까, 뻥일까?</p></a>
- <p class="note">시험용 프로토타입입니다. 기록은 내 폰에만 저장됩니다.</p>
+ <section class="mine" id="mine"><h2>내 기록</h2><div class="ms" id="ms"></div><p class="note">기록은 이 폰(브라우저)에만 저장됩니다. 다같이 가위바위보 첫 화면에서 판별 상세 전적을 볼 수 있어요.</p></section>
 </main>
+<script>
+{const g=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const H=g('party_hist',[]),w=H.filter(r=>r.win).length,st=g('det_stars',[0,0,0,0,0]).reduce((a,b)=>a+b,0),best=g('rps_best',0),today=g('rps_today',null);
+const items=[[`${H.length}판 ${w}승`,'다같이 가위바위보 전적'],[`${H.length?Math.round(w/H.length*100):0}%`,'다같이 승률'],[`별 ${st} / 15`,'손버릇 탐정'],[`최고 ${best}승`,'눈치왕'+(today?` · 오늘 ${today.score}승`:'')]];
+document.getElementById('ms').innerHTML=items.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');}
+</script>
 </body>
 </html>

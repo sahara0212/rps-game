@@ -60,6 +60,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .picks button:active{transform:translateY(4px)}
 .log{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.log li{padding:6px 0;border-top:1px solid var(--line)}
 .note{font-size:13px;color:var(--mut);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 4px;text-align:center}
+.stats b{display:block;font:400 22px/1.1 "Black Han Sans";color:var(--red)}.stats span{font-size:12px;color:var(--mut)}
+.rec{list-style:none;margin:8px 0 0;padding:0}.rec li{border-top:1px solid var(--line)}
+.rec details{padding:8px 0}.rec summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;font-size:15px}
+.rec summary::-webkit-details-marker{display:none}
+.rec summary em{font-style:normal;font-weight:700;white-space:nowrap}.rec summary small{display:block;color:var(--mut);font-size:13px}
+.rec .wl{color:var(--red)}.rec .ll{color:var(--mut)}
+.rec ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
 .win{color:var(--yel)}.lose{color:#ff8a73}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--stage);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
 </style>
@@ -85,6 +94,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
    <div class="row" style="margin-top:0"><input id="code" class="code" maxlength="4" placeholder="ABCD" style="flex:1 1 140px"><button class="btn sec" id="join" style="flex:0 0 110px">입장</button></div>
    <p class="note" id="modeNote">지금은 시험 모드라 같은 컴퓨터의 브라우저 탭끼리만 연결됩니다. 탭을 여러 개 열어 각자 다른 이름으로 들어가 보세요.</p>
   </div>
+ <div class="panel" id="recPanel">
+  <h2>내 전적</h2>
+  <div class="stats" id="recSum"></div>
+  <ul class="rec" id="recList"></ul>
+  <p class="note">전적은 이 폰(브라우저)에만 저장됩니다. 최근 50판까지 보관해요.</p>
+ </div>
  </section>
 
  <section id="vLobby" class="hide">
@@ -117,6 +132,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
    <div class="people" id="ePeople"></div>
    <div class="row"><button class="btn pri hide" id="eAgain">같은 멤버로 한 판 더</button><button class="btn sec" id="eHome">처음으로</button></div>
    <p class="note" id="eNote"></p>
+   <h2 style="font-size:18px;margin-top:14px">라운드별 기록</h2><ul class="log" id="eLog"></ul>
   </div>
  </section>
 </div>
@@ -124,14 +140,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-database-compat.js"></script>
-<script src="fb-config.js?v=2"></script>
+<script src="fb-config.js?v=3"></script>
 <script>
 {
 const N=['가위','바위','보'],beats=m=>(m+1)%3,R3=()=>Math.floor(Math.random()*3);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1900)};
-const show=v=>['vHome','vLobby','vGame','vEnd'].forEach(x=>$('#'+x).classList.toggle('hide',x!==v));
+const show=v=>{['vHome','vLobby','vGame','vEnd'].forEach(x=>$('#'+x).classList.toggle('hide',x!==v));if(v==='vHome')drawRecords()};
 const COLORS=['#ffd23f','#7cf2ff','#ff9ec4','#a6f28a','#ffb36b','#c9a6ff','#ffe9a6','#9ed0ff'];
 const me={id:Math.random().toString(36).slice(2,9),name:''};
 try{me.name=localStorage.getItem('party_name')||''}catch(e){}
@@ -193,7 +209,7 @@ function reveal(){if(ST.phase!=='pick')return;
   if(losers.length&&losers.length===others.length){ST.log.unshift(`${ST.round}R · 방장 ${N[hp]}! 전원 패배라 다시 한 번`);losers.forEach(id=>ST.res[id]='s')}
   else{losers.forEach(id=>ST.players[id].alive=false);ST.log.unshift(`${ST.round}R · 방장 ${N[hp]}! ${losers.length?losers.map(id=>ST.players[id].name).join(', ')+' 탈락':'탈락자 없음'}`)}
   const alive=Object.keys(ST.players).filter(id=>id!==hid&&ST.players[id].alive);if(alive.length===1)ST.winner=alive[0];else if(ST.round>=15)ST.winner='many'}
- ST.phase='reveal';ST.log=ST.log.slice(0,8);hostBroadcast();
+ ST.phase='reveal';ST.log=ST.log.slice(0,40);hostBroadcast();
  setTimeout(()=>{if(ST.winner){ST.phase='end';hostBroadcast()}else nextRound()},REVEAL_MS)}
 
 // ----- 모든 사람 쪽: 화면 그리기 -----
@@ -217,12 +233,25 @@ function render(){if(!ST)return;
    $('#gInfo').textContent=ST.log[0]||'';
    $('#gPeople').innerHTML=ids.map(id=>{const p=ST.players[id],r=ST.res[id];const t=ST.mode==='duel'?`${p.score}승`:(r==='h'?'방장':r==='w'?'승':r==='d'?'비김':r==='l'?'탈락!':r==='s'?'재경기':'탈락');return personHtml(id,{...p,alive:p.alive||r==='l'},t+(ST.res[id+'_auto']?' (시간 초과)':''),r==='w'||r==='s'?'w':r==='l'?'l':'')}).join('');
    drawPicks(true);clearInterval(timerI);$('#gTm').style.transform='scaleX(0)'}
-  $('#gLog').innerHTML=ST.log.map(l=>`<li>${esc(l)}</li>`).join('');lastRound=ST.round;lastPhase=ST.phase;return}
+  $('#gLog').innerHTML=ST.log.slice(0,8).map(l=>`<li>${esc(l)}</li>`).join('');lastRound=ST.round;lastPhase=ST.phase;return}
  if(ST.phase==='end'){show('vEnd');const w=ST.winner;const iw=w===me.id;
   $('#eT').textContent=w==='many'?'15라운드 끝! 살아남은 사람 모두 승리':iw?'우승! 축하해요':`${ST.players[w].name} 우승!`;
   $('#ePeople').innerHTML=ids.map(id=>personHtml(id,{...ST.players[id],alive:true},ST.mode==='duel'?`${ST.players[id].score}승`:(id===w||(w==='many'&&ST.players[id].alive&&!ST.players[id].host)?'우승':ST.players[id].host?'방장':'탈락'),id===w?'w':'')).join('');
   $('#eAgain').classList.toggle('hide',!host);$('#eNote').textContent=host?'':'방장이 다시 시작하면 바로 이어집니다.';
-  if(lastPhase!=='end'){iw?S.win():S.lose()}lastPhase='end'}}
+  $('#eLog').innerHTML=ST.log.slice().reverse().map(l=>`<li>${esc(l)}</li>`).join('');
+  if(lastPhase!=='end'){iw?S.win():S.lose();saveRecord()}lastPhase='end'}}
+function saveRecord(){try{const key='party_hist',H=JSON.parse(localStorage.getItem(key)||'[]');const id=code+'-'+ST.round+'-'+ST.winner;if(H.some(r=>r.id===id))return;
+ const ids=Object.keys(ST.players),w=ST.winner,mine=ST.players[me.id];if(!mine)return;
+ const win=w===me.id||(w==='many'&&mine.alive&&!mine.host);
+ const others=ids.filter(i=>i!==me.id).map(i=>ST.players[i].name);
+ const detail=ST.mode==='duel'?`${mine.score}대 ${ST.players[ids.find(i=>i!==me.id)]?.score??0}`:(mine.host?'방장':win?'최후 생존':'탈락');
+ H.unshift({id,t:Date.now(),mode:ST.mode,code,win,host:!!mine.host,others,detail,rounds:ST.round,winner:w==='many'?'생존자 전원':ST.players[w]?.name||'',log:ST.log.slice().reverse()});
+ localStorage.setItem(key,JSON.stringify(H.slice(0,50)))}catch(e){}}
+function drawRecords(){let H=[];try{H=JSON.parse(localStorage.getItem('party_hist')||'[]')}catch(e){}
+ const n=H.length,w=H.filter(r=>r.win).length,duel=H.filter(r=>r.mode==='duel').length;
+ $('#recSum').innerHTML=[[n+'판','전체'],[w+'승','우승·승리'],[(n?Math.round(w/n*100):0)+'%','승률'],[duel+' / '+(n-duel),'1:1 / 단체']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+ const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
+ $('#recList').innerHTML=n?H.map(r=>`<li><details><summary><span>${r.mode==='duel'?'1:1':'단체전'} · ${esc(r.others.slice(0,3).join(', '))}${r.others.length>3?` 외 ${r.others.length-3}명`:''}<small>${d(r.t)} · 방 ${esc(r.code)} · ${r.rounds}라운드 · 우승 ${esc(r.winner)}</small></span><em class="${r.win?'wl':'ll'}">${r.win?'승리':'패배'} · ${esc(r.detail)}</em></summary><ol>${r.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ol></details></li>`).join(''):'<li style="padding:10px 0;color:var(--mut)">아직 기록이 없어요. 첫 판을 시작해 보세요!</li>'}
 function drawPicks(dis){$('#gPicks').innerHTML=N.map((n,i)=>`<button data-m="${i}" class="${myPick===i?'on':''}" ${dis||myPick!=null?'disabled':''} aria-label="${n}"><svg><use href="#h${i}"/></svg>${n}</button>`).join('');
  $('#gPicks').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(myPick!=null)return;myPick=+b.dataset.m;S.pop();send({t:'pick',id:me.id,m:myPick});drawPicks(true)})}
 async function chant(){const c=$('#gCall');for(let i=0;i<3;i++){c.textContent=N[i]+'!';c.className='call';void c.offsetWidth;c.className='call on';S.beat(i);await new Promise(r=>setTimeout(r,330))}c.textContent='내세요!'}
