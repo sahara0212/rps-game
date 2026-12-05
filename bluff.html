@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뻥카 가위바위보</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친구끼리 하는 허세와 눈치 싸움, 짓궂고 빠르다
+   IDEA: 포커 테이블의 '뻥카', 상대가 먼저 외친 손이 진짜인지 맞히는 판
+   PICTURE: 초록 테이블 위 상대의 말풍선 선언과 맞붙는 두 손
+   COLOUR and TYPE: 포커 그린 #0f5a3e, 칩 레드 #ff4b2b, 레몬 #ffd23f, Black Han Sans + Noto Sans KR
+   LAYOUT: 한 열 모바일 카드, 위 테이블, 아래 큰 선택 버튼, 화면 단위로 전환 */
+:root{color-scheme:light dark;--bg:light-dark(#f2f7f1,#0b1712);--tab:#0f5a3e;--red:#ff4b2b;--yel:#ffd23f;--ink:light-dark(#10241b,#eef5ef);--mut:light-dark(#587066,#a9c2b6);--card:light-dark(#ffffff,#13241c);--line:light-dark(#d6e4da,#24402f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font:400 clamp(32px,9vw,46px)/1.05 "Black Han Sans",sans-serif;margin:6px 0 2px}
+h1 b{color:var(--red);font-weight:400}
+h2{font:400 26px/1.15 "Black Han Sans";margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.table{background:radial-gradient(ellipse at 50% 30%,#1a7a55,var(--tab) 70%);color:#fff;border-radius:26px;padding:16px;position:relative;box-shadow:0 0 0 6px #6b3f1f inset,0 14px 0 -6px #6b3f1f}
+.hud{display:flex;justify-content:space-between;font-weight:700;font-size:14px;padding:4px 8px}
+.hud b{font:400 24px/1 "Black Han Sans";color:var(--yel)}
+.opp{display:flex;gap:10px;align-items:flex-start;margin:10px 4px}
+.face{flex:none;width:52px;height:52px;border-radius:50%;background:var(--yel);display:grid;place-items:center;font:400 22px "Black Han Sans";color:#1a3a2b}
+.bubble{background:#fff;color:#10241b;border-radius:4px 16px 16px 16px;padding:10px 14px;font-weight:700;font-size:17px;position:relative}
+.bubble small{display:block;font-weight:400;font-size:13px;color:#587066}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:8px 0}
+.side{text-align:center}.side small{display:block;font-size:13px;color:#cfe5d8;margin-top:4px}
+.hand{width:100%;max-width:130px;aspect-ratio:1;margin:0 auto;display:grid;place-items:center;border-radius:50%;background:#0a3f2b;border:3px solid #2a8a63}
+.hand svg{width:72%;height:72%}
+.vs{font:400 24px "Black Han Sans";color:var(--yel)}
+.res{text-align:center;font:400 24px/1.2 "Black Han Sans";min-height:30px}
+.res small{display:block;font:700 15px "Noto Sans KR";color:#cfe5d8}
+.win{color:var(--yel)}.lose{color:#ffb3a3}.draw{color:#cfe5d8}
+.shake{animation:sh .18s ease-in-out 3}@keyframes sh{50%{transform:translateY(-12px) rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+.lbl{font-weight:700;margin:16px 2px 6px;font-size:15px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.picks button{appearance:none;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:8px 4px;font:700 16px "Noto Sans KR";cursor:pointer;box-shadow:0 5px 0 var(--line),0 0 0 2px var(--line) inset;min-height:88px;display:grid;justify-items:center;gap:2px}
+.picks button svg{width:46px;height:46px}
+.picks button.on{box-shadow:0 5px 0 var(--red),0 0 0 3px var(--red) inset}
+.picks button:active{transform:translateY(3px)}
+.picks button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.btn{appearance:none;border:0;border-radius:14px;padding:12px 16px;min-height:48px;font:700 16px "Noto Sans KR";cursor:pointer;flex:1 1 150px}
+.pri{background:var(--red);color:#fff}.sec{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.panel{background:var(--card);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 0 0 2px var(--line) inset}
+.menu .btn{display:block;width:100%;text-align:left;margin-top:10px;padding:16px}
+.menu .btn span{display:block;font-weight:400;font-size:14px;opacity:.85}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.stats div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}
+.stats b{display:block;font:400 24px/1.1 "Black Han Sans";color:var(--red)}
+.stats span{font-size:13px;color:var(--mut)}
+.log{list-style:none;margin:8px 0 0;padding:0}.log li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.log em{font-style:normal;font-weight:700;white-space:nowrap}
+.dots{display:flex;gap:6px;justify-content:center;margin:6px 0 2px}.dots i{width:10px;height:10px;border-radius:50%;background:#ffffff44}.dots i.on{background:var(--yel)}
+input[type=text]{width:100%;font:16px "Noto Sans KR";padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+textarea{width:100%;font:14px/1.5 "Noto Sans KR";padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:110px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.hide{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--tab);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="h-rock" viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="30" ry="6" fill="#00000033"/><path d="M24 48c0-10 6-16 14-16h26c10 0 16 8 16 18v14c0 12-10 20-22 20H42c-10 0-18-8-18-18z" fill="#ffc9a3"/><path d="M30 34c0-6 5-10 10-10s10 4 10 10v8H30zM50 32c0-6 5-10 10-10s10 4 10 10v10H50z" fill="#ffd8b8"/><path d="M62 34c0-5 4-8 8-8s9 4 9 9v12H62z" fill="#ffd8b8"/><path d="M30 42h48M40 42v-6M60 42v-8" stroke="#d99673" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M22 54c-4-2-6 2-4 8s8 10 14 8" fill="#ffc9a3" stroke="#d99673" stroke-width="2.5"/></symbol>
+ <symbol id="h-paper" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="28" ry="5" fill="#00000033"/><g fill="#ffd8b8" stroke="#d99673" stroke-width="2.5" stroke-linejoin="round"><rect x="27" y="22" width="11" height="40" rx="5.5"/><rect x="39" y="12" width="11" height="48" rx="5.5"/><rect x="51" y="14" width="11" height="46" rx="5.5"/><rect x="63" y="24" width="10" height="38" rx="5"/><path d="M16 52c-3-4 2-9 7-6l9 8v-4h40v14c0 14-10 24-24 24h-4c-12 0-18-8-22-16z"/></g></symbol>
+ <symbol id="h-sc" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="28" ry="5" fill="#00000033"/><g fill="#ffd8b8" stroke="#d99673" stroke-width="2.5" stroke-linejoin="round"><rect x="30" y="8" width="11" height="48" rx="5.5" transform="rotate(-12 35 50)"/><rect x="52" y="8" width="11" height="48" rx="5.5" transform="rotate(14 57 50)"/><path d="M24 54c0-6 5-10 11-10h30c8 0 14 6 14 14v8c0 12-10 22-22 22h-8c-14 0-25-10-25-22z"/></g><path d="M34 60h36M46 60v-6M60 60v-6" stroke="#d99673" stroke-width="2.5" stroke-linecap="round"/></symbol>
+ <symbol id="h-q" viewBox="0 0 100 100"><text x="50" y="66" text-anchor="middle" font-family="Black Han Sans" font-size="54" fill="#2a8a63">?</text></symbol>
+</defs></svg>
+
+<div class="wrap">
+ <h1>뻥카 <b>가위바위보</b></h1>
+ <p class="sub">상대가 먼저 외친다. "나 바위 낸다!" 진짜일까, 뻥일까?</p>
+
+ <!-- 첫 화면 -->
+ <section id="vMenu" class="menu">
+  <button class="btn pri" id="mBot">로봇과 한 판<span>뻥 잘 치는 로봇과 5라운드 대결</span></button>
+  <button class="btn sec" id="mMake">친구에게 도전장 보내기<span>5라운드 선언과 실제 손을 정해 링크로 보내요</span></button>
+  <div class="panel"><h2>규칙</h2>
+   <p style="margin:0">매 라운드 상대가 낼 손을 먼저 외칩니다. 그 말은 진짜일 수도, 뻥일 수도 있어요. 말을 믿을지 말지 정해서 손을 내세요. 5라운드 중 더 많이 이긴 쪽이 승리합니다. 끝나면 상대가 몇 번 뻥을 쳤는지 공개돼요.</p></div>
+ </section>
+
+ <!-- 대결 화면 -->
+ <section id="vPlay" class="hide">
+  <div class="table">
+   <div class="hud"><span>나 <b id="pS">0</b></span><span id="rnd">1 / 5 라운드</span><span><b id="oS">0</b> <span id="oN">로봇</span></span></div>
+   <div class="dots" id="dots"></div>
+   <div class="opp"><div class="face" id="oF">봇</div><div class="bubble" id="bub"></div></div>
+   <div class="arena">
+    <div class="side"><div class="hand" id="you"><svg><use href="#h-q"/></svg></div><small>나</small></div>
+    <div class="vs">VS</div>
+    <div class="side"><div class="hand" id="opp"><svg><use href="#h-q"/></svg></div><small id="oN2">로봇</small></div>
+   </div>
+   <div class="res" id="res" aria-live="polite"></div>
+  </div>
+  <p class="lbl">내 손을 고르세요</p>
+  <div class="picks" id="pPick"></div>
+ </section>
+
+ <!-- 도전장 만들기 -->
+ <section id="vMake" class="hide">
+  <div class="panel">
+   <h2 id="mkT">1라운드</h2>
+   <div class="dots" id="mkDots" style="justify-content:flex-start"></div>
+   <p class="lbl">친구에게 뭐라고 외칠까요?</p>
+   <div class="picks" id="mkSay"></div>
+   <p class="lbl">실제로 낼 손은?</p>
+   <div class="picks" id="mkReal"></div>
+   <p class="note" id="mkHint">외친 손과 실제 손이 다르면 뻥카입니다.</p>
+   <div class="row"><button class="btn sec" id="mkBack">이전</button><button class="btn pri" id="mkNext" disabled>다음 라운드</button></div>
+  </div>
+ </section>
+
+ <!-- 도전장 완성 -->
+ <section id="vLink" class="hide">
+  <div class="panel">
+   <h2>도전장이 준비됐어요</h2>
+   <p class="lbl">내 이름 (친구에게 보여요)</p>
+   <input type="text" id="nick" maxlength="8" placeholder="예: 김부장">
+   <p class="lbl">카톡에 붙여 넣을 메시지</p>
+   <textarea id="msg" readonly></textarea>
+   <div class="row"><button class="btn pri" id="copy">메시지 복사</button><button class="btn sec" id="test">내가 먼저 해 보기</button></div>
+   <p class="note">링크를 연 친구는 내 외침만 보고 손을 고릅니다. 실제 손은 링크 안에 숨겨져 있어요.</p>
+   <div class="row"><button class="btn sec" id="home1">처음으로</button></div>
+  </div>
+ </section>
+
+ <!-- 결과 -->
+ <section id="vEnd" class="hide">
+  <div class="panel">
+   <h2 id="eT"></h2>
+   <div class="stats">
+    <div><b id="eW">0</b><span>내 승리</span></div>
+    <div><b id="eB">0</b><span>상대 뻥카</span></div>
+    <div><b id="eR">0</b><span>뻥 간파</span></div>
+   </div>
+   <ul class="log" id="eLog"></ul>
+   <div class="row" id="eBtns"></div>
+  </div>
+ </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const N=['가위','바위','보'],IDS=['#h-sc','#h-rock','#h-paper'],R=5;
+const beats=m=>(m+1)%3;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const views=['vMenu','vPlay','vMake','vLink','vEnd'];
+const show=v=>{views.forEach(x=>$('#'+x).classList.toggle('hide',x!==v));window.scrollTo({top:0})};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)};
+const btns=(el,fn)=>{el.innerHTML=N.map((n,i)=>`<button data-m="${i}" aria-label="${n}"><svg><use href="${IDS[i]}"/></svg>${n}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>fn(+b.dataset.m,b)))};
+const setHand=(sel,m,flip)=>{$(sel).innerHTML=`<svg${flip?' style="transform:scaleX(-1)"':''}><use href="${m<0?'#h-q':IDS[m]}"/></svg>`};
+
+// 링크 인코딩: 이름 + 라운드별 (외침, 실제)
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/,'');
+const dec=s=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(s))));if(Array.isArray(o.r)&&o.r.length===R&&o.r.every(x=>x.length===2&&x.every(v=>v>=0&&v<3)))return o}catch(e){}return null};
+
+// 로봇의 뻥 성향: 대략 40%는 뻥, 상대가 잘 믿으면 뻥을 늘린다
+function botRounds(){const r=[];let lie=.4;for(let i=0;i<R;i++){const real=Math.floor(Math.random()*3);const fib=Math.random()<lie;const say=fib?(real+1+Math.floor(Math.random()*2))%3:real;r.push([say,real]);lie=Math.min(.6,lie+.05)}return r}
+const BOT_SAY=['진짜예요. 이번엔 진짜.','저 거짓말 못 하는 거 아시죠?','믿어도 됩니다. 아마도요.','이번엔 솔직하게 갑니다.','마지막이니까 진심이에요.'];
+const FRIEND_SAY=['','먼저 말해 두는 거야.','이번엔 진짜다.','믿든지 말든지.','마지막이다, 진짜로.'];
+
+let G=null;
+function startGame(rounds,name,isBot,code){
+ G={rounds,name,isBot,code,i:0,ps:0,os:0,log:[],busy:false};
+ $('#oN').textContent=name;$('#oN2').textContent=name;$('#oF').textContent=isBot?'봇':name.slice(0,1);
+ show('vPlay');nextRound()}
+function nextRound(){
+ const [say]=G.rounds[G.i];
+ $('#rnd').textContent=`${G.i+1} / ${R} 라운드`;
+ $('#dots').innerHTML=Array.from({length:R},(_,k)=>`<i class="${k<G.i?'on':''}"></i>`).join('');
+ $('#bub').innerHTML=`"나 <b>${N[say]}</b> 낸다!"<small>${esc(G.isBot?BOT_SAY[G.i]:(FRIEND_SAY[G.i]||'자, 어떻게 할래?'))}</small>`;
+ setHand('#you',-1);setHand('#opp',-1,true);$('#res').innerHTML='';$('#pS').textContent=G.ps;$('#oS').textContent=G.os;
+ $('#pPick').querySelectorAll('button').forEach(b=>b.disabled=false);G.busy=false}
+function play(p){if(!G||G.busy)return;G.busy=true;$('#pPick').querySelectorAll('button').forEach(b=>b.disabled=true);
+ const [say,real]=G.rounds[G.i];
+ setHand('#you',1);setHand('#opp',1,true);$('#you').classList.add('shake');$('#opp').classList.add('shake');$('#res').textContent='가위 바위 보!';$('#res').className='res';
+ setTimeout(()=>{
+  $('#you').classList.remove('shake');$('#opp').classList.remove('shake');setHand('#you',p);setHand('#opp',real,true);
+  const o=p===real?'d':beats(real)===p?'w':'l';const lie=say!==real;
+  const trusted=p===beats(say); // 외침을 믿고 그걸 이기는 손을 냈는가
+  if(o==='w')G.ps++;else if(o==='l')G.os++;
+  const head=o==='w'?'이겼다!':o==='l'?'졌다…':'비김';
+  const tail=lie?(o!=='l'?'뻥을 간파했어요':'뻥에 당했어요'):(trusted?'진짜였고, 믿었어요':'진짜였어요');
+  $('#res').innerHTML=`${head}<small>${lie?'뻥카':'진짜'} · ${tail}</small>`;$('#res').className='res '+(o==='w'?'win':o==='l'?'lose':'draw');
+  $('#pS').textContent=G.ps;$('#oS').textContent=G.os;
+  G.log.push({say,real,p,o,lie,trusted});
+  G.i++;setTimeout(G.i<R?nextRound:end,1500)},560)}
+function end(){
+ const lies=G.log.filter(x=>x.lie).length,caught=G.log.filter(x=>x.lie&&x.o!=='l').length;
+ const w=G.ps>G.os,t=G.ps===G.os;
+ $('#eT').textContent=w?`${G.ps}대 ${G.os}, 내가 이겼다!`:t?`${G.ps}대 ${G.os}, 무승부`:`${G.ps}대 ${G.os}, ${G.name}에게 졌어요`;
+ $('#eW').textContent=G.ps;$('#eB').textContent=`${lies}번`;$('#eR').textContent=`${caught}번`;
+ $('#eLog').innerHTML=G.log.map((x,k)=>`<li><span>${k+1}R · "${N[x.say]}" 외침 → 실제 ${N[x.real]} · 나 ${N[x.p]}</span><em>${x.lie?'뻥':'진짜'} / ${x.o==='w'?'승':x.o==='l'?'패':'무'}</em></li>`).join('');
+ const res=`뻥카 가위바위보 결과\n${G.name} vs 나: ${G.os}대 ${G.ps} (${w?'내 승리':t?'무승부':'내 패배'})\n${G.name}의 뻥카 ${lies}번 중 ${caught}번 간파\n${G.log.map(x=>x.o==='w'?'🟨':x.o==='l'?'🟥':'⬜').join('')}`;
+ $('#eBtns').innerHTML=(G.isBot?'':'<button class="btn pri" id="eRe">복수전 도전장 만들기</button><button class="btn sec" id="eCp">결과 복사해서 보내기</button>')+'<button class="btn '+(G.isBot?'pri':'sec')+'" id="eAg">로봇과 한 판 더</button><button class="btn sec" id="eHome">처음으로</button>';
+ $('#eAg').onclick=()=>startGame(botRounds(),'로봇',true);
+ $('#eHome').onclick=goHome;
+ if(!G.isBot){$('#eRe').onclick=startMake;$('#eCp').onclick=()=>copy(res,'결과를 복사했어요')}
+ show('vEnd')}
+
+// 도전장 만들기
+let M=null;
+function startMake(){M={i:0,r:Array.from({length:R},()=>[-1,-1])};show('vMake');drawMake()}
+function drawMake(){
+ const [s,r]=M.r[M.i];
+ $('#mkT').textContent=`${M.i+1}라운드 / ${R}`;
+ $('#mkDots').innerHTML=Array.from({length:R},(_,k)=>`<i class="${k<M.i?'on':''}" style="background:${k<M.i?'var(--red)':'var(--line)'}"></i>`).join('');
+ $('#mkSay').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.m===s));
+ $('#mkReal').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.m===r));
+ $('#mkHint').textContent=s<0||r<0?'외친 손과 실제 손이 다르면 뻥카입니다.':s===r?'이번 라운드는 진짜로 갑니다.':`이번 라운드는 뻥카! ${N[s]}라고 외치고 ${N[r]}를 냅니다.`;
+ $('#mkNext').disabled=s<0||r<0;$('#mkNext').textContent=M.i===R-1?'도전장 완성':'다음 라운드';
+ $('#mkBack').textContent=M.i===0?'취소':'이전'}
+function buildMsg(){
+ const nick=($('#nick').value.trim()||'친구').slice(0,8);
+ const code=enc({n:nick,r:M.r});
+ const url=location.href.split('#')[0]+'#c='+code;
+ $('#msg').value=`${nick}님의 뻥카 가위바위보 도전장\n5판 중 내가 몇 번 뻥칠지 맞혀 봐.\n${url}`;
+ return code}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('복사가 막혀 있어요. 직접 선택해 복사하세요')}}
+function goHome(){if(location.hash)history.replaceState(null,'',location.pathname+location.search);show('vMenu')}
+
+btns($('#pPick'),play);
+btns($('#mkSay'),m=>{M.r[M.i][0]=m;drawMake()});
+btns($('#mkReal'),m=>{M.r[M.i][1]=m;drawMake()});
+$('#mkNext').onclick=()=>{if(M.i<R-1){M.i++;drawMake()}else{show('vLink');buildMsg()}};
+$('#mkBack').onclick=()=>{if(M.i>0){M.i--;drawMake()}else goHome()};
+$('#nick').addEventListener('input',buildMsg);
+$('#copy').onclick=()=>copy($('#msg').value,'복사했어요. 카톡방에 붙여 넣으세요');
+$('#test').onclick=()=>startGame(M.r.map(x=>x.slice()),($('#nick').value.trim()||'친구').slice(0,8),false);
+$('#home1').onclick=goHome;
+$('#mBot').onclick=()=>startGame(botRounds(),'로봇',true);
+$('#mMake').onclick=startMake;
+document.addEventListener('keydown',e=>{const k={'1':0,'2':1,'3':2}[e.key];if(k!=null&&!$('#vPlay').classList.contains('hide'))play(k)});
+
+const m=location.hash.match(/^#c=([A-Za-z0-9+/]+)$/);const ch=m&&dec(m[1]);
+if(ch){startGame(ch.r,String(ch.n||'친구').slice(0,8),false)}else show('vMenu');
+}
+</script>
+</body>
+</html>

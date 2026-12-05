@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>눈치왕 가위바위보</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 동네 오락실 대결, 장난스럽고 빠르다
+   IDEA: 하루 한 판 열리는 오락실 대결 부스, 상대는 내 습관을 읽는 독심술 로봇
+   PICTURE: 무대 위 두 손이 맞붙는 큰 대결판, 로봇 얼굴과 목숨 하트
+   COLOUR and TYPE: 진한 밤색 무대 #1d1230, 토마토 레드 #ff4b2b, 레몬 #ffd23f, Black Han Sans + Noto Sans KR
+   LAYOUT: 한 열 모바일 카드, 위 점수판, 가운데 대결판, 아래 세 개의 큰 버튼 */
+:root{color-scheme:light dark;--bg:light-dark(#fff4e6,#140b22);--stage:light-dark(#1d1230,#1d1230);--red:#ff4b2b;--yel:#ffd23f;--ink:light-dark(#1d1230,#f6eee4);--mut:light-dark(#6b5a7a,#b7a8c6);--card:light-dark(#ffffff,#241638);--line:light-dark(#ecd9c6,#3a2856)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font:400 clamp(32px,9vw,46px)/1.05 "Black Han Sans",sans-serif;margin:6px 0 2px;text-wrap:balance}
+h1 b{color:var(--red);font-weight:400}
+.sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.board{background:var(--stage);color:#fff;border-radius:22px;padding:16px;position:relative;overflow:hidden;box-shadow:0 14px 0 -6px var(--red)}
+.board::before{content:"";position:absolute;inset:auto -20% -60% -20%;height:90%;background:radial-gradient(closest-side,#ff4b2b55,transparent);pointer-events:none}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14px;position:relative}
+.lives{display:flex;gap:4px}.lives svg{width:22px;height:22px}
+.score{font:400 30px/1 "Black Han Sans";color:var(--yel)}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:14px 0 6px;position:relative}
+.side{text-align:center}.side small{display:block;font-size:13px;color:#cbbfe0;margin-top:4px}
+.hand{width:100%;max-width:150px;aspect-ratio:1;margin:0 auto;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3b2760,#24163c);border:3px solid #3f2c66}
+.hand svg{width:72%;height:72%}
+.vs{font:400 26px "Black Han Sans";color:var(--yel)}
+.shake{animation:sh .18s ease-in-out 3}
+@keyframes sh{50%{transform:translateY(-14px) rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+.bot{display:flex;gap:10px;align-items:center;background:#ffffff12;border-radius:14px;padding:10px 12px;margin-top:10px;position:relative}
+.bot svg{flex:none;width:44px;height:44px}
+.say{font-size:15px;line-height:1.4;min-height:2.8em;display:flex;align-items:center}
+.res{text-align:center;font:400 28px/1.1 "Black Han Sans";height:34px;margin-top:6px;position:relative}
+.win{color:var(--yel)}.lose{color:#ff8a73}.draw{color:#cbbfe0}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.picks button{appearance:none;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:10px 4px 8px;font:700 16px "Noto Sans KR";cursor:pointer;box-shadow:0 5px 0 var(--line),0 0 0 2px var(--line) inset;min-height:96px;display:grid;justify-items:center;gap:2px;transition:transform .08s}
+.picks button svg{width:52px;height:52px}
+.picks button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line),0 0 0 2px var(--line) inset}
+.picks button:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.picks button:disabled{opacity:.45;cursor:default}
+.trail{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;min-height:14px}
+.trail i{width:12px;height:12px;border-radius:3px;display:block}
+.tw{background:var(--yel)}.tl{background:var(--red)}.td{background:#8f80a8}
+.panel{background:var(--card);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 0 0 2px var(--line) inset}
+.panel h2{font:400 26px/1.1 "Black Han Sans";margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.stats div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}
+.stats b{display:block;font:400 26px/1.1 "Black Han Sans";color:var(--red)}
+.stats span{font-size:13px;color:var(--mut)}
+.read{margin:8px 0 0;padding:0;list-style:none}.read li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{appearance:none;border:0;border-radius:14px;padding:12px 16px;min-height:48px;font:700 16px "Noto Sans KR";cursor:pointer;flex:1 1 140px}
+.pri{background:var(--red);color:#fff}.sec{background:var(--bg);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.how{font-size:15px;color:var(--mut);margin:14px 2px 0}
+.how b{color:var(--ink)}
+.hide{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--stage);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="h-rock" viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="30" ry="6" fill="#00000033"/><path d="M24 48c0-10 6-16 14-16h26c10 0 16 8 16 18v14c0 12-10 20-22 20H42c-10 0-18-8-18-18z" fill="#ffc9a3"/><path d="M30 34c0-6 5-10 10-10s10 4 10 10v8H30zM50 32c0-6 5-10 10-10s10 4 10 10v10H50z" fill="#ffd8b8"/><path d="M62 34c0-5 4-8 8-8s9 4 9 9v12H62z" fill="#ffd8b8"/><path d="M30 42h48M40 42v-6M60 42v-8" stroke="#d99673" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M22 54c-4-2-6 2-4 8s8 10 14 8" fill="#ffc9a3" stroke="#d99673" stroke-width="2.5"/><path d="M30 76c6 6 30 6 40 0" stroke="#e8a984" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="h-paper" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="28" ry="5" fill="#00000033"/><g fill="#ffd8b8" stroke="#d99673" stroke-width="2.5" stroke-linejoin="round"><rect x="27" y="22" width="11" height="40" rx="5.5"/><rect x="39" y="12" width="11" height="48" rx="5.5"/><rect x="51" y="14" width="11" height="46" rx="5.5"/><rect x="63" y="24" width="10" height="38" rx="5"/><path d="M16 52c-3-4 2-9 7-6l9 8v-4h40v14c0 14-10 24-24 24h-4c-12 0-18-8-22-16z"/></g><path d="M36 74c8 4 20 4 28 0" stroke="#e8a984" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="h-sc" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="28" ry="5" fill="#00000033"/><g fill="#ffd8b8" stroke="#d99673" stroke-width="2.5" stroke-linejoin="round"><rect x="30" y="8" width="11" height="48" rx="5.5" transform="rotate(-12 35 50)"/><rect x="52" y="8" width="11" height="48" rx="5.5" transform="rotate(14 57 50)"/><path d="M24 54c0-6 5-10 11-10h30c8 0 14 6 14 14v8c0 12-10 22-22 22h-8c-14 0-25-10-25-22z"/></g><path d="M34 60h36M46 60v-6M60 60v-6" stroke="#d99673" stroke-width="2.5" stroke-linecap="round"/><path d="M34 78c8 5 22 5 30 0" stroke="#e8a984" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="h-q" viewBox="0 0 100 100"><text x="50" y="66" text-anchor="middle" font-family="Black Han Sans" font-size="54" fill="#5b4683">?</text></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
+  <symbol id="robot" viewBox="0 0 48 48"><rect x="22.5" y="2" width="3" height="7" fill="#ffd23f"/><circle cx="24" cy="3" r="3" fill="#ff4b2b"/><rect x="6" y="9" width="36" height="30" rx="10" fill="#ffd23f"/><rect x="11" y="15" width="26" height="14" rx="7" fill="#1d1230"/><circle cx="18" cy="22" r="3.5" fill="#7cf2ff"/><circle cx="30" cy="22" r="3.5" fill="#7cf2ff"/><rect x="18" y="33" width="12" height="2.5" rx="1.2" fill="#1d1230"/><rect x="2" y="19" width="4" height="10" rx="2" fill="#ff4b2b"/><rect x="42" y="19" width="4" height="10" rx="2" fill="#ff4b2b"/></symbol>
+ </defs>
+</svg>
+<div class="wrap">
+ <h1>눈치왕 <b>가위바위보</b></h1>
+ <p class="sub" id="date"></p>
+
+ <section class="board" aria-label="대결판">
+  <div class="hud">
+   <div class="lives" id="lives" aria-label="남은 목숨"></div>
+   <div>연승 <span id="streak">0</span></div>
+   <div class="score" id="score" aria-label="승리 수">0</div>
+  </div>
+  <div class="arena">
+   <div class="side"><div class="hand" id="you"><svg><use href="#h-q"/></svg></div><small>나</small></div>
+   <div class="vs">VS</div>
+   <div class="side"><div class="hand" id="ai"><svg><use href="#h-q"/></svg></div><small>독심술 로봇</small></div>
+  </div>
+  <div class="res" id="res" aria-live="polite"></div>
+  <div class="bot"><svg><use href="#robot"/></svg><div class="say" id="say"></div></div>
+ </section>
+
+ <div class="picks" id="picks">
+  <button data-m="0" aria-label="가위"><svg><use href="#h-sc"/></svg>가위</button>
+  <button data-m="1" aria-label="바위"><svg><use href="#h-rock"/></svg>바위</button>
+  <button data-m="2" aria-label="보"><svg><use href="#h-paper"/></svg>보</button>
+ </div>
+ <div class="trail" id="trail" aria-label="경기 기록"></div>
+
+ <section class="panel hide" id="over">
+  <h2 id="overT"></h2>
+  <div class="stats">
+   <div><b id="sW">0</b><span>승리</span></div>
+   <div><b id="sR">0%</b><span>로봇 적중률</span></div>
+   <div><b id="sB">0</b><span>최고 기록</span></div>
+  </div>
+  <p style="margin:0;font-weight:700">로봇이 읽어 낸 내 습관</p>
+  <ul class="read" id="read"></ul>
+  <div class="row">
+   <button class="btn pri" id="share">결과 복사하기</button>
+   <button class="btn sec" id="again">연습 한 판 더</button>
+  </div>
+  <p class="note" id="dnote"></p>
+ </section>
+
+ <p class="how"><b>규칙</b> 목숨 3개로 로봇과 계속 겨룹니다. 이기면 1점, 지면 목숨 하나가 줄고, 비기면 그대로입니다. 로봇은 내가 낸 손의 순서와 이기고 진 뒤의 버릇을 기억해서 점점 날카로워집니다. 하루 한 번 기록이 '오늘의 기록'으로 남고, 그 뒤엔 연습 판입니다.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const N=['가위','바위','보'],IDS=['#h-sc','#h-rock','#h-paper'];
+const beats=m=>(m+1)%3; // 이 손을 이기는 손: 가위<바위<보<가위
+const $=s=>document.querySelector(s);
+const d=new Date(),dk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+$('#date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 오늘의 대결`;
+
+const store={get(k,v){try{const x=localStorage.getItem('rps_'+k);return x==null?v:JSON.parse(x)}catch(e){return v}},set(k,v){try{localStorage.setItem('rps_'+k,JSON.stringify(v))}catch(e){}}};
+
+// 날짜로 정해지는 난수: 같은 날엔 모두 같은 로봇 성격
+let seed=[...dk].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+
+const LINES={start:['오늘은 어떤 손버릇을 보여 줄 건가요?','저는 당신 마음을 이미 반쯤 읽었습니다.','첫 판은 봐 드릴게요. 아마도요.'],
+ win:['이번엔 운이 좋았네요.','흥, 데이터가 조금 모자랐을 뿐입니다.','오, 패턴을 바꿨군요?'],
+ lose:['역시 그 손일 줄 알았어요.','방금 그거, 예측대로입니다.','당신 버릇, 이제 보이기 시작해요.'],
+ draw:['생각이 통했네요.','같은 생각이라니, 조금 무섭군요.','다시 갑니다.']};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+let H,lives,score,streak,best,busy,daily;
+function reset(){H=[];acc.freq=acc.seq=acc.react=1;lives=3;score=0;streak=0;best=0;busy=false;
+ daily=store.get('day',null)!==dk;
+ $('#over').classList.add('hide');$('#trail').innerHTML='';$('#res').textContent='';
+ setHand('#you',-1);setHand('#ai',-1);say(pick(LINES.start)+(daily?'':' (오늘 기록은 이미 남겼어요. 지금은 연습 판입니다.)'));
+ draw();lock(false)}
+function setHand(sel,m){$(sel).innerHTML=`<svg${sel=='#ai'?' style="transform:scaleX(-1)"':''}><use href="${m<0?'#h-q':IDS[m]}"/></svg>`}
+function say(t){$('#say').textContent=t}
+function lock(b){document.querySelectorAll('#picks button').forEach(x=>x.disabled=b)}
+function draw(){
+ $('#lives').innerHTML=[0,1,2].map(i=>`<svg fill="${i<lives?'#ff4b2b':'#4a3870'}"><use href="#heart"/></svg>`).join('');
+ $('#score').textContent=score;$('#streak').textContent=streak}
+
+// 로봇의 예측기 세 가지: 자주 내는 손, 직전 손 다음에 내는 손, 이기거나 진 뒤에 내는 손
+const preds={
+ freq(){const c=[1,1,1];H.forEach(h=>c[h.p]++);return c},
+ seq(){const c=[1,1,1];if(!H.length)return c;const last=H[H.length-1].p;for(let i=1;i<H.length;i++)if(H[i-1].p===last)c[H[i].p]+=2;return c},
+ react(){const c=[1,1,1];if(!H.length)return c;const o=H[H.length-1].o;for(let i=1;i<H.length;i++)if(H[i-1].o===o)c[H[i].p]+=2;return c}};
+const acc={freq:1,seq:1,react:1};
+const argmax=c=>c.indexOf(Math.max(...c));
+function aiMove(){
+ const guesses={};for(const k in preds)guesses[k]=argmax(preds[k]());
+ const bestK=Object.keys(acc).sort((a,b)=>acc[b]-acc[a])[0];
+ const noise=Math.max(.12,.55-H.length*.03); // 처음엔 대충, 갈수록 날카롭게
+ const m=rnd()<noise?Math.floor(rnd()*3):beats(guesses[bestK]);
+ return{m,guesses}}
+
+function play(p){if(busy)return;busy=true;lock(true);
+ const {m:a,guesses}=aiMove();
+ setHand('#you',1);setHand('#ai',1);$('#you').classList.add('shake');$('#ai').classList.add('shake');$('#res').textContent='가위 바위 보!';$('#res').className='res';
+ setTimeout(()=>{
+  $('#you').classList.remove('shake');$('#ai').classList.remove('shake');
+  setHand('#you',p);setHand('#ai',a);
+  for(const k in guesses)acc[k]=acc[k]*.8+(guesses[k]===p?1:0);
+  const o=p===a?'d':beats(a)===p?'w':'l';
+  H.push({p,a,o});
+  if(o==='w'){score++;streak++;best=Math.max(best,streak);$('#res').textContent='이겼다!';$('#res').className='res win';say(pick(LINES.win))}
+  else if(o==='l'){lives--;streak=0;$('#res').textContent='졌다…';$('#res').className='res lose';say(pick(LINES.lose))}
+  else{$('#res').textContent='비김';$('#res').className='res draw';say(pick(LINES.draw))}
+  $('#trail').insertAdjacentHTML('beforeend',`<i class="t${o}" title="${N[p]} vs ${N[a]}"></i>`);
+  draw();
+  if(lives<=0)setTimeout(end,700);else{busy=false;lock(false)}
+ },560)}
+
+function habits(){
+ const n=H.length,c=[0,0,0];H.forEach(h=>c[h.p]++);
+ const top=argmax(c),out=[];
+ out.push({t:`가장 많이 낸 손은 <b>${N[top]}</b>입니다 (${Math.round(c[top]/n*100)}%).`,v:c[top]/n});
+ const after=o=>{const k=[0,0,0];let t=0;for(let i=1;i<n;i++)if(H[i-1].o===o){k[H[i].p]++;t++}return t>=2&&Math.max(...k)/t>=.5?{m:argmax(k),r:Math.max(...k)/t}:null};
+ const L=after('l');if(L)out.push({t:`지고 나면 <b>${N[L.m]}</b>를 내는 버릇이 있어요 (${Math.round(L.r*100)}%).`,v:L.r});
+ const W=after('w');if(W)out.push({t:`이기고 나면 <b>${N[W.m]}</b>로 가는 편이에요 (${Math.round(W.r*100)}%).`,v:W.r});
+ let same=0;for(let i=1;i<n;i++)if(H[i].p===H[i-1].p)same++;
+ if(n>2)out.push({t:`같은 손을 연달아 낸 비율은 ${Math.round(same/(n-1)*100)}%입니다. 무작위라면 33% 근처예요.`,v:same/(n-1)});
+ return out}
+
+function end(){
+ const n=H.length,hit=H.filter(h=>h.o==='l').length;
+ const rate=Math.round(hit/n*100);
+ const allBest=Math.max(store.get('best',0),score);store.set('best',allBest);
+ if(daily){store.set('day',dk);store.set('today',{score,best,rate,trail:H.map(h=>h.o).join('')})}
+ $('#overT').textContent=score>=10?`대단해요, ${score}승! 로봇이 당황했어요`:score>=5?`${score}승, 꽤 읽기 어려운 사람이네요`:`${score}승, 로봇이 당신을 잘 읽었어요`;
+ $('#sW').textContent=score;$('#sR').textContent=rate+'%';$('#sB').textContent=allBest;
+ $('#read').innerHTML=habits().map(x=>`<li>${x.t}<div class="bar"><i style="width:${Math.round(x.v*100)}%"></i></div></li>`).join('');
+ $('#dnote').textContent=daily?'오늘의 기록이 저장됐어요. 내일 로봇은 성격이 조금 바뀝니다.':'연습 판 기록은 오늘의 기록에 들어가지 않아요.';
+ say(score>=5?'오늘은 제가 졌다고 해 두죠. 내일 다시 오세요.':'당신 패턴, 제 메모리에 잘 저장했습니다.');
+ $('#over').classList.remove('hide');$('#over').scrollIntoView({behavior:'smooth',block:'start'})}
+
+function shareText(){
+ const t=store.get('today',null)||{score,best,rate:0,trail:H.map(h=>h.o).join('')};
+ const em={w:'🟨',l:'🟥',d:'⬜'};
+ return `눈치왕 가위바위보 ${dk}\n${t.score}승 · 최대 ${t.best}연승 · 로봇 적중률 ${t.rate}%\n${[...t.trail].map(c=>em[c]).join('')}\n나보다 안 읽히는 사람 있나요?`}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+$('#share').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText());toast('복사했어요. 카톡에 붙여 넣어 보세요')}catch(e){toast('복사가 막혀 있어요')}});
+$('#again').addEventListener('click',()=>{reset();window.scrollTo({top:0,behavior:'smooth'})});
+document.querySelectorAll('#picks button').forEach(b=>b.addEventListener('click',()=>play(+b.dataset.m)));
+document.addEventListener('keydown',e=>{const k={'1':0,'2':1,'3':2}[e.key];if(k!=null)play(k)});
+reset();
+}
+</script>
+</body>
+</html>
