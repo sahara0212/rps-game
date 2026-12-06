@@ -284,7 +284,7 @@ function hostOn(m){
  else if(m.t==='pick'&&ST.phase==='pick'&&ST.players[m.id]&&ST.players[m.id].alive&&ST.picks[m.id]==null){ST.picks[m.id]=m.m;hostBroadcast();maybeReveal()}}
 function hostStart(){Object.values(ST.players).forEach(p=>{p.alive=true;p.score=0});ST.round=0;ST.log=[];ST.winner=null;ST.phase='ready';ST.startAt=Date.now()+START_MS;hostBroadcast();clearTimeout(ST._t);ST._t=setTimeout(nextRound,START_MS)}
 function nextRound(){ST.round++;ST.phase='pick';ST.picks={};ST.res={};ST.deadline=Date.now()+PICK_MS;hostBroadcast();clearTimeout(ST._t);botsAct()}
-function maybeReveal(){const need=Object.entries(ST.players).filter(([id,p])=>p.alive).map(([id])=>id);if(need.every(id=>ST.picks[id]!=null)){clearTimeout(ST._t);setTimeout(reveal,250)}}
+function maybeReveal(){const al=Object.keys(ST.players).filter(i=>ST.players[i].alive);if(al.filter(i=>!ST.players[i].bot).every(i=>ST.picks[i]!=null))al.forEach(i=>{if(ST.players[i].bot&&ST.picks[i]==null)ST.picks[i]=R3()});const need=Object.entries(ST.players).filter(([id,p])=>p.alive).map(([id])=>id);if(need.every(id=>ST.picks[id]!=null)){clearTimeout(ST._t);setTimeout(reveal,250)}}
 function reveal(){if(ST.phase!=='pick')return;
  Object.entries(ST.players).forEach(([id,p])=>{if(p.alive&&ST.picks[id]==null){ST.picks[id]=R3();ST.res[id+'_auto']=1}});
  const hid=Object.keys(ST.players).find(id=>ST.players[id].host);
