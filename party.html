@@ -75,7 +75,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .nextBox .nb:disabled{background:#3b2760;box-shadow:0 6px 0 #241640;color:#cbbfe0}
 .nextBox small{color:#cbbfe0;font-weight:700;font-size:14px}
 .ring .people .p{color:#fff}.ring .people .p .st{color:#cbbfe0}
-.console{background:#140b22;border-radius:0 0 22px 22px;padding:8px 10px 14px;box-shadow:0 12px 0 -5px var(--red)}
+.console{background:#140b22;border-radius:0 0 22px 22px;padding:8px 10px 14px;box-shadow:0 12px 0 -5px var(--red);position:sticky;bottom:0;z-index:30}
+.picks button{position:relative;min-height:108px!important;font-size:20px!important;font-weight:900!important;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.picks button svg{width:62px!important;height:62px!important}
+.picks button kbd{position:absolute;top:6px;left:8px;font:700 11px sans-serif;color:#cbbfe0;opacity:.7}
+.picks.live button:not(:disabled){animation:plive 1s ease-in-out infinite;box-shadow:0 6px 0 var(--yel),0 0 0 3px var(--yel) inset}
+.picks.live button:nth-child(2){animation-delay:.15s}.picks.live button:nth-child(3){animation-delay:.3s}
+@keyframes plive{50%{transform:translateY(-4px)}}
+@media(max-height:820px){.arena2{height:190px!important}.call{font-size:44px!important;min-height:48px!important;margin-top:2px!important}.people .p .ci{width:44px;height:44px}}
 .timer{height:8px;border-radius:4px;background:#3a2856;overflow:hidden}.timer i{display:block;height:100%;background:var(--red);transform-origin:left;width:100%}
 .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .picks button{appearance:none;border:0;border-radius:18px;background:linear-gradient(#3b2760,#2b1c47);color:#fff;padding:8px 4px;font:700 16px "Noto Sans KR";cursor:pointer;box-shadow:0 6px 0 var(--red),0 0 0 2px #4a3870 inset;min-height:88px;display:grid;justify-items:center;gap:2px}
@@ -331,7 +338,7 @@ function drawFighters(phase){const mine=ST.players[me.id];if(!mine)return;const 
   const b=$('#bang');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');
   const r=res[me.id];const fl=$('#fL'),fr=$('#fR');fl.className='fighter L'+(r==='l'?' hit':r==='w'||r==='s'?' joy':'');fr.className='fighter R'+(r==='w'||r==='s'?' hit':r==='l'?' joy':'');
   const tok=++celebTok;setTimeout(()=>{if(tok===celebTok&&ST.phase!=='pick')celebrate(mine,oid,r,pk)},650);setTimeout(()=>{if(tok===celebTok&&ST.phase==='reveal')summary()},3000)}
- else{aL.innerHTML=armSvg2(1,cl);aR.innerHTML=oid?armSvg2(1,ocl):'';if(!aL.classList.contains('up')){aL.className='arm2 me idle';aR.className='arm2 op idle'}$('#fL').className='fighter L';$('#fR').className='fighter R'}}
+ else{aL.innerHTML=armSvg2(myPick??1,cl);aR.innerHTML=oid?armSvg2(1,ocl):'';if(!aL.classList.contains('up')){aL.className='arm2 me idle';aR.className='arm2 op idle'}$('#fL').className='fighter L';$('#fR').className='fighter R'}}
 let cdI=null;
 function countdown(){const el=$('#cdown'),ids=Object.keys(ST.players);let shown=null;clearInterval(cdI);
  const who=`<div class="who">${ids.map(i=>`<span>${avSvg(ST.players[i].av,1,true)}</span>`).join('')}</div>`;
@@ -416,9 +423,16 @@ function drawRecords(){let H=[];try{H=JSON.parse(localStorage.getItem('party_his
  $('#recSum').innerHTML=[[n+'판','전체'],[w+'승','우승·승리'],[(n?Math.round(w/n*100):0)+'%','승률'],[duel+' / '+(n-duel),'1:1 / 단체']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
  const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
  $('#recList').innerHTML=n?H.map(r=>`<li><details><summary><span>${r.mode==='duel'?'1:1':'단체전'} · ${esc(r.others.slice(0,3).join(', '))}${r.others.length>3?` 외 ${r.others.length-3}명`:''}<small>${d(r.t)} · 방 ${esc(r.code)} · ${r.rounds}라운드 · 우승 ${esc(r.winner)}</small></span><em class="${r.win?'wl':'ll'}">${r.win?'승리':'패배'} · ${esc(r.detail)}</em></summary><ol>${r.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ol></details></li>`).join(''):'<li style="padding:10px 0;color:var(--mut)">아직 기록이 없어요. 첫 판을 시작해 보세요!</li>'}
-function drawPicks(dis){$('#gPicks').innerHTML=N.map((n,i)=>`<button data-m="${i}" class="${myPick===i?'on':''}" ${dis||myPick!=null?'disabled':''} aria-label="${n}"><svg><use href="#h${i}"/></svg>${n}</button>`).join('');
- $('#gPicks').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(myPick!=null)return;myPick=+b.dataset.m;S.pop();send({t:'pick',id:me.id,m:myPick});drawPicks(true);$('#nudge').className='nudge'})}
-async function chant(){const c=$('#gCall');for(let i=0;i<3;i++){c.textContent=N[i]+'!';c.className='call';void c.offsetWidth;c.className='call on';S.beat(i);say(N[i],{r:1.05,p:[1.15,1.2,1.3][i]});['#aL','#aR'].forEach(x=>{const e=$(x);e.className=e.className.replace(/ (idle|up|go)/g,'')+' up'});setTimeout(()=>['#aL','#aR'].forEach(x=>{const e=$(x);e.className=e.className.replace(/ up/,'')+(i===2?' idle':'')}),150);await new Promise(r=>setTimeout(r,700))}c.textContent='내세요!'}
+function doPick(m){if(myPick!=null||!ST||ST.phase!=='pick')return;const mine=ST.players[me.id];if(!mine||!mine.alive)return;
+ myPick=m;S.pop();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}send({t:'pick',id:me.id,m});drawPicks(true);$('#nudge').className='nudge';
+ const cl=AVO.cloth[(mine.av||{}).cloth]||'#ff4b2b';$('#aL').innerHTML=armSvg2(m,cl);$('#gInfo').textContent=`${N[m]}! 냈어요. 다른 사람 기다리는 중…`}
+function drawPicks(dis){const g=$('#gPicks');let bs=g.querySelectorAll('button[data-m]');
+ if(bs.length!==3){g.innerHTML=N.map((n,i)=>`<button data-m="${i}" aria-label="${n}"><svg><use href="#h${i}"/></svg><span>${n}</span><kbd>${i+1}</kbd></button>`).join('');bs=g.querySelectorAll('button[data-m]');
+  bs.forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();doPick(+b.dataset.m)}))}
+ const off=dis||myPick!=null;bs.forEach(b=>{const i=+b.dataset.m;b.disabled=off;b.classList.toggle('on',myPick===i)});
+ g.classList.toggle('live',!off&&ST&&ST.phase==='pick')}
+document.addEventListener('keydown',e=>{if(e.repeat||!ST||ST.phase!=='pick')return;const k={'1':0,'2':1,'3':2,'ArrowLeft':0,'ArrowDown':1,'ArrowRight':2}[e.key];if(k!=null){e.preventDefault();doPick(k)}});
+async function chant(){const c=$('#gCall');for(let i=0;i<3;i++){c.textContent=N[i]+'!';c.className='call';void c.offsetWidth;c.className='call on';S.beat(i);say(N[i],{r:1.05,p:[1.15,1.2,1.3][i]});['#aL','#aR'].forEach(x=>{const e=$(x);e.className=e.className.replace(/ (idle|up|go)/g,'')+' up'});setTimeout(()=>['#aL','#aR'].forEach(x=>{const e=$(x);e.className=e.className.replace(/ up/,'')+(i===2?' idle':'')}),150);await new Promise(r=>setTimeout(r,560))}c.textContent='지금 내세요!'}
 let nextI=null;
 $('#forceB').onclick=()=>{if(host&&ST&&ST.phase==='pick'){$('#forceB').classList.add('hide');reveal()}};
 function drawNext(){const rd=ST.ready||{},ids=Object.keys(ST.players),n=ids.filter(i=>rd[i]).length,mineR=!!rd[me.id];
