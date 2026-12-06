@@ -34,7 +34,17 @@ h1 b{color:var(--red);font-weight:400}
 @keyframes sh{50%{transform:translateY(-14px) rotate(-8deg)}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 .bot{display:flex;gap:10px;align-items:center;background:#ffffff12;border-radius:14px;padding:10px 12px;margin-top:10px;position:relative}
-.bot svg{flex:none;width:44px;height:44px}
+.bot>svg{flex:none;width:44px;height:44px}
+.fx{position:absolute;inset:-6px;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .18s;z-index:3}
+.fx.on{opacity:1;pointer-events:auto;cursor:pointer}
+.fx video{width:min(100%,280px);aspect-ratio:1;object-fit:cover;border-radius:20px;box-shadow:0 0 0 3px var(--yel),0 10px 30px #000a;background:#1d1230}
+.fx video.mir{transform:scaleX(-1)}
+.botav{flex:none;width:44px;height:44px;position:relative;border-radius:12px;overflow:hidden;transition:width .2s,height .2s}
+.botav.big{width:72px;height:72px}
+.botav svg{width:100%;height:100%}
+.botav video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .15s}
+.botav.play video{opacity:1}
+@media(prefers-reduced-motion:reduce){.fx,.botav{display:none}}
 .say{font-size:15px;line-height:1.4;min-height:2.8em;display:flex;align-items:center}
 .res{text-align:center;font:400 28px/1.1 "Black Han Sans";height:34px;margin-top:6px;position:relative}
 .win{color:var(--yel)}.lose{color:#ff8a73}.draw{color:#cbbfe0}
@@ -91,9 +101,10 @@ h1 b{color:var(--red);font-weight:400}
    <div class="side"><div class="hand" id="you"><svg><use href="#h-q"/></svg></div><small>나</small></div>
    <div class="vs">VS</div>
    <div class="side"><div class="hand" id="ai"><svg><use href="#h-q"/></svg></div><small>독심술 로봇</small></div>
+   <div class="fx" id="fx" aria-hidden="true" title="눌러서 건너뛰기"><video id="fxv" muted playsinline preload="auto"></video></div>
   </div>
   <div class="res" id="res" aria-live="polite"></div>
-  <div class="bot"><svg><use href="#robot"/></svg><div class="say" id="say"></div></div>
+  <div class="bot"><div class="botav" id="botav"><svg><use href="#robot"/></svg><video id="botv" muted playsinline preload="auto" aria-hidden="true"></video></div><div class="say" id="say"></div></div>
  </section>
 
  <div class="picks" id="picks">
@@ -170,6 +181,37 @@ function aiMove(){
  const m=rnd()<noise?Math.floor(rnd()*3):beats(guesses[bestK]);
  return{m,guesses}}
 
+
+// 힉스필드 영상 연출(시범): 클립을 받을 수 있으면 결판 순간에 재생, 못 받으면 기존 연출 그대로
+// 시범판: 힉스필드(Kling 4.0 Flash, 3초, 1:1)로 만든 클립을 힉스필드 저장소에서 바로 재생. 정식판은 압축본을 videos/에 두고 주소만 바꾸면 됨
+const HF='https://d8j0ntlcm91z4.cloudfront.net/user_3N682qGlBbWJRidE1L8FQnBk0L3/hf_20261206_';
+const VID={clash:[HF+'140450_33d55f60-7362-48e3-be93-98f778c3816f.mp4',HF+'140029_d698cd32-a7f7-4542-a2bf-4bc1d1c07996.mp4',HF+'140123_34591fec-3a53-4896-9fa2-0b1c97516030.mp4'],draw:HF+'140137_c8c07d81-97aa-4bf9-902a-c971dff51225.mp4',botWin:HF+'140151_dde8f4b1-b463-480a-a70d-ef4e654e8727.mp4',botLose:HF+'140205_3a5c25fb-15c4-4b82-9228-db6c03520bfb.mp4'};
+const noMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const okV={};
+// 파일 존재 확인과 미리 받아 두기: 결판 순간에 지연 없이 바로 재생되게
+if(!noMotion)[...VID.clash,VID.draw,VID.botWin,VID.botLose].forEach(u=>{const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;
+ v.addEventListener('canplaythrough',()=>okV[u]=true,{once:true});v.addEventListener('error',()=>okV[u]=false,{once:true});v.src=u;v.load();okV['_'+u]=v});
+function playClip(el,u,mirror){return new Promise(res=>{
+ if(noMotion||!okV[u])return res(false);
+ el.src=u;el.classList.toggle('mir',!!mirror);el.currentTime=0;
+ let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(t);el.onended=null;res(true)};
+ const t=setTimeout(fin,2600);el.onended=fin;
+ el.play().catch(()=>{clearTimeout(t);done=true;res(false)})})}
+let skipFx=null;
+$('#fx').addEventListener('click',()=>skipFx&&skipFx());
+async function showClash(p,a,o){
+ const u=o==='d'?VID.draw:VID.clash[o==='w'?p:a];
+ if(noMotion||!okV[u])return;
+ const fx=$('#fx'),v=$('#fxv');fx.classList.add('on');
+ await Promise.race([playClip(v,u,o==='l'),new Promise(r=>skipFx=r)]);
+ skipFx=null;v.pause();fx.classList.remove('on')}
+async function botReact(o){
+ const u=o==='w'?VID.botLose:o==='l'?VID.botWin:null;
+ if(!u||noMotion||!okV[u])return;
+ const b=$('#botav');b.classList.add('big','play');
+ await playClip($('#botv'),u,false);
+ setTimeout(()=>b.classList.remove('big','play'),300)}
+
 function play(p){if(busy)return;busy=true;lock(true);
  const {m:a,guesses}=aiMove();
  setHand('#you',1);setHand('#ai',1);$('#you').classList.add('shake');$('#ai').classList.add('shake');$('#res').textContent='가위 바위 보!';$('#res').className='res';
@@ -184,7 +226,8 @@ function play(p){if(busy)return;busy=true;lock(true);
   else{$('#res').textContent='비김';$('#res').className='res draw';say(pick(LINES.draw))}
   $('#trail').insertAdjacentHTML('beforeend',`<i class="t${o}" title="${N[p]} vs ${N[a]}"></i>`);
   draw();
-  if(lives<=0)setTimeout(end,700);else{busy=false;lock(false)}
+  botReact(o);
+  showClash(p,a,o).then(()=>{if(lives<=0)setTimeout(end,700);else{busy=false;lock(false)}});
  },560)}
 
 function habits(){
